@@ -1,0 +1,7 @@
+site_name: inventory_service
+
+theme:
+  name: material
+
+nav:
+  - Home: docs/index.md

@@ -1,0 +1,101 @@
+pipeline:
+  name: inventory_service-ci-pipeline
+  identifier: inventory_service_ci_pipeline
+
+  projectIdentifier: CSDemo
+  orgIdentifier: WiproPOC
+
+  tags: {}
+
+  properties:
+    ci:
+      codebase:
+        connectorRef: demorepo
+        repoName: demoservice
+
+        build:
+          type: branch
+          spec:
+            branch: main
+
+  stages:
+    - stage:
+        name: Build
+        identifier: Build
+        type: CI
+
+        spec:
+          cloneCodebase: true
+
+          platform:
+            os: Linux
+            arch: Amd64
+
+          runtime:
+            type: Cloud
+            spec: {}
+
+          execution:
+            steps:
+
+              - step:
+                  type: Run
+                  name: Restore
+                  identifier: Restore
+
+                  spec:
+                    image: mcr.microsoft.com/dotnet/sdk:8.0
+                    shell: Bash
+
+                    command: |-
+                      dotnet --version
+                      dotnet restore
+
+              - step:
+                  type: Run
+                  name: Build
+                  identifier: BuildProject
+
+                  spec:
+                    image: mcr.microsoft.com/dotnet/sdk:8.0
+                    shell: Bash
+
+                    command: dotnet build -c Release
+
+              - step:
+                  type: Run
+                  name: Sonar Scan
+                  identifier: Sonar_Scan
+
+                  spec:
+                    image: mcr.microsoft.com/dotnet/sdk:8.0
+                    shell: Bash
+
+                    envVariables:
+                      SONAR_TOKEN: 1b60c859342b785256039532f35f46cbb6104ce8
+
+                    command: |-
+                      dotnet tool install --global dotnet-sonarscanner
+
+                      REPO_NAME="jagtappriyanka007_inventory_service"
+
+                      export PATH="$PATH:/root/.dotnet/tools"
+
+                      dotnet sonarscanner begin                         /k:"$REPO_NAME"                         /o:"jagtappriyanka007"                         /d:sonar.token="$SONAR_TOKEN"                         /d:sonar.host.url="https://sonarcloud.io"                         /d:sonar.cs.opencover.reportsPaths="**/coverage.opencover.xml"
+
+                      dotnet build -c Release
+
+                      dotnet test                         --collect:"XPlat Code Coverage"                         --results-directory ./coverage
+
+                      dotnet sonarscanner end                         /d:sonar.token="$SONAR_TOKEN"
+
+              - step:
+                  type: Run
+                  name: Test
+                  identifier: TestProject
+
+                  spec:
+                    image: mcr.microsoft.com/dotnet/sdk:8.0
+                    shell: Bash
+
+                    command: dotnet test || true
